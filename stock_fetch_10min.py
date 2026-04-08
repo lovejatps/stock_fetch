@@ -27,8 +27,7 @@ def within_schedule():
 URL = "https://stockapp.finance.qq.com/mstats/#mod=list&id=hs_hsj&module=hs&type=hsj"
 
 if not within_schedule():
-    # Suppress any output when outside the allowed window
-    logging.debug('Outside allowed time window; script exits without fetching.')
+    # Silent exit: no logs, no stdout/stderr when outside allowed window
     sys.exit(0)
 
 try:
