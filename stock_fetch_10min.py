@@ -6,7 +6,7 @@
 超出时间窗口则直接退出，不产生任何抓取。
 URL: https://stockapp.finance.qq.com/mstats/#mod=list&id=hs_hsj&module=hs&type=hsj
 """
-import requests, re, json, sys, datetime, logging
+import os, requests, re, json, sys, datetime, logging, sqlite3
 
 # Logging (cron will capture stdout/stderr)
 logging.basicConfig(level=logging.WARNING, format='%(asctime)s %(levelname)s %(message)s')
@@ -38,6 +38,22 @@ try:
     # 简单抽取可能的 JSON 数据块（页面中常有 data = {...}）
     # 这里仅打印前 500 字符作为示例
     print(content[:500])
+    # --- Save raw HTML to SQLite DB ---
+    db_path = os.path.join(os.path.dirname(__file__), 'stock_fetch_10min.db')
+    try:
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        cur.execute('''CREATE TABLE IF NOT EXISTS fetches (
+            fetched_at TEXT,
+            html TEXT
+        )''')
+        ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        cur.execute('INSERT INTO fetches (fetched_at, html) VALUES (?, ?)', (ts, content))
+        conn.commit()
+        conn.close()
+        logging.info('Saved fetched HTML to %s', db_path)
+    except Exception as db_err:
+        logging.error('Failed to save HTML to DB: %s', db_err)
 except Exception as e:
     logging.error('Error fetching stock data: %s', e)
     sys.exit(1)
